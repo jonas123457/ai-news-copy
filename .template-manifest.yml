@@ -1,0 +1,362 @@
+# =============================================================================
+# Template Manifest - Vibe Hackathon Platform
+# =============================================================================
+# This file defines which files are synced to child repos.
+# Child repos use template-sync.yml to pull updates from template.
+#
+# ARCHITECTURE (Pull-based, scales to 50k+ repos):
+#   1. Template repo bumps version when platform files change
+#   2. Child repos have template-sync.yml workflow
+#   3. Child repos check manifest version and sync if outdated
+# =============================================================================
+
+version: "1.4.11"
+template_repo: "bayer-int/dd-template-repository"
+template_branch: "master"
+
+# -----------------------------------------------------------------------------
+# Files to auto-update (platform files, not user code)
+# These are safe to overwrite - users shouldn't modify them
+# -----------------------------------------------------------------------------
+auto_update:
+  # Workflows - CRITICAL: includes the sync workflow itself
+  - path: ".github/workflows/deploy.yml"
+    description: "Deployment workflow"
+  - path: ".github/workflows/template-sync.yml"
+    description: "Template sync workflow (enables pull-based updates)"
+  - path: ".github/workflows/dependabot-auto-merge.yml"
+    description: "Auto-merge patch/minor Dependabot PRs after CI passes"
+  - path: ".github/dependabot.yml"
+    description: "Dependabot cadence: weekly grouped updates with cooldown (no per-push PR bursts)"
+    
+  # Frontend Dockerfile templates
+  - path: "frontend/Dockerfile.vanilla"
+    description: "Vanilla HTML/CSS/JS Dockerfile template (secure, non-root)"
+  - path: "frontend/Dockerfile.react"
+    description: "React/Vite Dockerfile template (secure, non-root)"
+
+  # Docker build-context exclusions — Docker does NOT read .gitignore, so
+  # without these a local .env is baked into the image (and, for the vanilla
+  # frontend, SERVED at /.env). One per build context; the root one is inert.
+  - path: "frontend/.dockerignore"
+    description: "Keeps .env and friends out of the frontend image (build context = ./frontend)"
+  - path: "backend/.dockerignore"
+    description: "Keeps .env and friends out of the backend image (build context = ./backend)"
+  - path: ".dockerignore"
+    description: "Root build-context exclusions (safety net for ad-hoc root builds only)"
+
+
+  # Nginx configuration templates (with security headers)
+  - path: "frontend/nginx.conf"
+    description: "Production nginx config template (security headers included)"
+    note: "Users should copy this when setting up frontend"
+  - path: "frontend/nginx.local.conf"
+    description: "Local dev nginx config template (with API proxy)"
+
+  # Backend Dockerfile templates
+  - path: "backend/Dockerfile.node"
+    description: "Node.js backend Dockerfile template (secure, non-root)"
+  - path: "backend/Dockerfile.python"
+    description: "Python backend Dockerfile template (secure, non-root)"
+  - path: "backend/Dockerfile.rust"
+    description: "Rust backend Dockerfile template (secure, multi-stage, non-root)"
+    
+  # Database Dockerfile templates
+  - path: "database/Dockerfile.postgres"
+    description: "PostgreSQL database template"
+  - path: "database/Dockerfile.mysql"
+    description: "MySQL database template"
+  # Vector Database Dockerfile templates
+  - path: "vectordb/Dockerfile.pgvector"
+    description: "pgvector vector database template"
+  - path: "vectordb/Dockerfile.chroma"
+    description: "ChromaDB vector database template"
+  - path: "vectordb/Dockerfile.qdrant"
+    description: "Qdrant vector database template"
+
+  # AI rules — canonical source + generated per-tool adapters
+  # (.platform-rules/ is the ONLY hand-edited rules location; the rest is
+  #  produced by scripts/build-rule-adapters.js in the template repo)
+  - path: ".platform-rules/"
+    description: "Canonical platform rules (core + scopes + reference)"
+    is_directory: true
+  - path: ".claude/skills/"
+    description: "Generated: Claude Code skills (on-demand rule picking)"
+    is_directory: true
+  - path: ".cursor/rules/"
+    description: "Generated: Cursor rules (always-on core + glob-attached scopes)"
+    is_directory: true
+  - path: ".github/instructions/"
+    description: "Generated: Copilot path-scoped instructions"
+    is_directory: true
+  - path: ".github/copilot-instructions.md"
+    description: "Generated: Copilot always-on core mirror"
+  - path: ".clinerules/"
+    description: "Generated: Cline core mirror + router"
+    is_directory: true
+  - path: ".cursorrules"
+    description: "Deprecation stub (rules moved to .platform-rules/ + .cursor/rules/)"
+  - path: "CLAUDE.md"
+    description: "AI assistant instructions (Claude Code) — imports .platform-rules core"
+
+  # Security — AI ignore files and pre-commit hook
+  - path: ".clineignore"
+    description: "Cline AI ignore file (blocks sensitive files from auto-context)"
+  - path: ".cursorignore"
+    description: "Cursor AI ignore file (blocks sensitive files from reading)"
+  - path: ".copilotignore"
+    description: "GitHub Copilot ignore file (blocks sensitive files from context)"
+  - path: "scripts/pre-commit-security-check.sh"
+    description: "Pre-commit hook: blocks sensitive files and secrets from commits"
+  - path: "scripts/install-hooks.sh"
+    description: "Installs pre-commit security hook (runs on Codespace start)"
+
+  # Database seed directory
+  - path: "database/seed/.gitkeep"
+    description: "Gitignored directory for local test/seed data"
+
+  # AI context folder (for giving files to AI)
+  - path: "context/.gitkeep"
+    description: "Folder for files to share with AI assistant"
+    
+  # Development environment
+  - path: ".devcontainer/devcontainer.json"
+    description: "Codespaces/devcontainer configuration"
+  - path: ".devcontainer/setup-claude-router.sh"
+    description: "Installs Claude Code + claude-code-router, connects to myGenAssist"
+  - path: ".devcontainer/mga-login.sh"
+    description: "Interactive myGenAssist key prompt for Claude Code"
+  - path: ".devcontainer/auto-update-template.sh"
+    description: "Auto-check and apply template updates on Codespace start"
+    
+  # README
+  - path: "README.md"
+    description: "Project README with data security warning and getting started guide"
+
+  # Documentation
+  - path: "docs/MIGRATION.md"
+    description: "Migration guide for existing projects"
+  - path: "docs/EXAMPLES.md"
+    description: "Example prompts for describing app ideas"
+  - path: "docs/CODESPACE_CLAUDE_CODE_SETUP.md"
+    description: "How Claude Code connects to myGenAssist in a Codespace"
+
+  # Code Snippet Library
+  - path: "snippets/"
+    description: "Reusable code snippets"
+    is_directory: true
+    
+  # Examples
+  - path: "examples/"
+    description: "Example config files (eslint, ruff, vite)"
+    is_directory: true
+
+  # Scripts
+  - path: "scripts/sync-from-template.sh"
+    description: "Manual sync script (alternative to workflow)"
+  - path: "scripts/apply-updates.sh"
+    description: "AI-driven update script (machine-readable output)"
+  - path: "scripts/check-updates.sh"
+    description: "AI-driven version check script (machine-readable output)"
+  - path: "scripts/preflight-check.sh"
+    description: "Pre-deployment validation checks"
+  - path: "scripts/check-dependabot-prs.sh"
+    description: "Codespace-start Dependabot handler: auto-merge green patch/minor, surface majors"
+
+# -----------------------------------------------------------------------------
+# Files to merge intelligently
+# AI will preserve user additions while updating structure
+# -----------------------------------------------------------------------------
+merge_update:
+  - path: "docker-compose.yml"
+    description: "Local development configuration"
+    strategy: "preserve_user_services"
+    
+  - path: ".gitignore"
+    description: "Git ignore patterns"
+    strategy: "append_missing"
+
+# -----------------------------------------------------------------------------
+# Files to check but not auto-update
+# AI will warn if these are outdated but won't change them
+# -----------------------------------------------------------------------------
+check_only:
+  - path: "frontend/nginx.conf"
+    description: "User's nginx configuration"
+    check_for:
+      - "/health endpoint exists"
+      - "No events{} or http{} blocks"
+      - "Security headers present (server_tokens off, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection)"
+      
+  - path: "frontend/Dockerfile"
+    description: "User's frontend Dockerfile"
+    check_for:
+      - "nginx.conf copied to conf.d/default.conf"
+      - "Non-root user (USER appuser or similar)"
+      
+  - path: "backend/Dockerfile"
+    description: "User's backend Dockerfile"
+    check_for:
+      - "Non-root user (USER appuser or similar)"
+
+# -----------------------------------------------------------------------------
+# Files to never touch (user code and status)
+# -----------------------------------------------------------------------------
+ignore:
+  - "frontend/src/**"
+  - "frontend/index.html"
+  - "frontend/style.css"
+  - "frontend/script.js"
+  - "frontend/package.json"
+  - "frontend/Dockerfile"       # User's chosen frontend Dockerfile
+  - "backend/server.js"
+  - "backend/main.py"
+  - "backend/requirements.txt"
+  - "backend/package.json"
+  - "backend/Cargo.toml"
+  - "backend/Cargo.lock"
+  - "backend/Dockerfile"        # User's chosen backend Dockerfile
+  - "backend/src/**"            # User's backend source code
+  - "backend/middleware/**"     # User's middleware (may include identity etc)
+  - "database/Dockerfile"       # User's chosen database Dockerfile
+  - "database/init/**"          # User's database init scripts
+  - "vectordb/Dockerfile"       # User's chosen vector database Dockerfile
+  - "vectordb/init/**"          # User's vector database init scripts
+  - "docs/PROJECT_STATUS.md"    # User's project status - never overwrite!
+  - "context/**"                # User's AI analysis files (gitignored anyway)
+  - ".env"
+  - "*.log"
+
+# -----------------------------------------------------------------------------
+# Files/directories to remove from child repos during sync
+# These were previously part of the template but have been deprecated
+# -----------------------------------------------------------------------------
+cleanup:
+  - path: ".devcontainer/install-cline.sh"
+    type: "file"
+    reason: "Replaced by setup-claude-router.sh (Cline → Claude Code)"
+  - path: "chat"
+    type: "directory"
+    reason: "Chat app moved to feat/chat branch"
+  - path: ".chat"
+    type: "gitignore_entry"
+    reason: "Chat runtime data entry no longer needed"
+  - path: "backend/env.example"
+    type: "file"
+    reason: "Removed — flagged by cybersecurity (credentials in repo)"
+  - path: "database/env.example"
+    type: "file"
+    reason: "Removed — flagged by cybersecurity (credentials in repo)"
+  - path: "database/.env.example"
+    type: "file"
+    reason: "Removed — flagged by cybersecurity (credentials in repo)"
+  - path: "vectordb/env.example"
+    type: "file"
+    reason: "Removed — flagged by cybersecurity (credentials in repo)"
+
+# -----------------------------------------------------------------------------
+# Migrations - one-time steps applied when a child crosses a version boundary
+#
+# Unlike cleanup (permanent "must never exist" invariants, re-checked on every
+# sync), a migration block runs once: the engine applies every block with a
+# version greater than the child's local version, in ascending order, BEFORE
+# syncing files. Children jumping multiple versions replay each block in order.
+#
+# FORMAT IS RIGID (parsed by bash in apply-updates.sh) - keep exactly:
+#   2-space indent for the quoted version key, 6-space indent for steps,
+#   double-quoted single-line values.
+#
+# Supported steps (all idempotent):
+#   - delete: "path/to/file"                    # remove a file if present
+#   - delete_dir: "path/to/dir"                 # remove a directory if present
+#   - move: "old/path -> new/path"              # move if source exists, target doesn't
+#   - gitignore_add: "pattern"                  # ensure .gitignore line exists
+#   - gitignore_remove: "pattern"               # drop exact .gitignore line
+#   - run: "scripts/migrations/<ver>-name.sh"   # script executed FROM THE TEMPLATE
+#                                               # REF (must itself be idempotent)
+# Example:
+#   "1.5.0":
+#     description: "Rules reorg: retire .cursorrules"
+#     steps:
+#       - delete: ".cursorrules"
+# -----------------------------------------------------------------------------
+migrations:
+  # NOTE: the version key MUST equal the release version of the change it
+  # belongs to — adjust before merging if the numbering has moved on.
+  "1.4.0":
+    description: "Sync engine + rules restructure (.platform-rules/ canonical tree, generated adapters)"
+    steps:
+      # Old blanket ignore blocked .claude/skills/ from ever being committed;
+      # the template .gitignore now ships `.claude/*` + `!.claude/skills/`
+      # (re-added automatically by the gitignore merge after this runs).
+      - gitignore_remove: ".claude/"
+
+# -----------------------------------------------------------------------------
+# Changelog
+# -----------------------------------------------------------------------------
+changelog:
+  "1.4.0":
+    date: "2026-07-15"
+    changes:
+      - "New sync engine: renames/deletions propagate, version-gated migrations, user-modified platform files backed up to .template-backup/ (gitignored), self-upgrading"
+      - "AI rules restructured: canonical .platform-rules/ tree; per-tool adapters generated (Claude Code skills, Cursor rules, Copilot instructions, Cline core)"
+      - "Cline always-loaded rules reduced from ~5,600 to ~270 lines"
+      - "Cursor/Copilot now auto-attach scope rules when editing backend/frontend/database/docker files"
+      - ".cursorrules deprecated to a stub; CLAUDE.md imports the core directly"
+      - "New snippets: security/error-handler.{js,py}, config/db-migrations.js, auth/user-identity-schema.sql"
+      - "Weekly template-sync PR schedule enabled in child repos"
+
+  "1.3.1":
+    date: "2026-03-23"
+    note: "Version auto-bumped by version-bump.yml workflow"
+    changes:
+      - "Fixed bot check blocking github-advanced-security[bot] deployments (removed unnecessary bot gate)"
+      - "Migrated domain references from vibe.992872368362.cloud.bayer.com to vibe.intranet.cnb"
+      - "Added descriptive error response handling section to security instructions"
+      - "Added error response rule to .cursorrules and copilot-instructions.md"
+
+  "1.2.1":
+    date: "2026-02-18"
+    changes:
+      - "Fixed non-root nginx: port 80 → 8080 (non-root users cannot bind privileged ports)"
+      - "Added curl to frontend Dockerfile templates (required for ECS health checks)"
+      - "Removed libcap/setcap workaround from Dockerfile templates"
+      - "Updated nginx.conf and nginx.local.conf to listen on port 8080"
+      - "Updated docker-compose.yml port mapping to 8080:8080"
+      - "Deploy workflow auto-patches legacy port 80 projects at build time"
+      - "Added vectordb Dockerfiles and nginx configs to template-sync"
+      - "Added missing paths to version-bump trigger (nginx, vectordb, docker-compose)"
+
+  "1.1.0":
+    date: "2026-02-06"
+    changes:
+      - "Added vectordb/ folder for dual-database support (relational + vector)"
+      - "New templates: vectordb/Dockerfile.chroma, vectordb/Dockerfile.qdrant, vectordb/Dockerfile.pgvector"
+      - "Platform deploy-demo.yml supports independent vectordb service"
+      - "Backend receives VECTORDB_* environment variables when vectordb/ is present"
+      - "Updated clinerules, .cursorrules, copilot-instructions with vectordb documentation"
+
+  "1.0.14":
+    date: "2026-02-03"
+    changes:
+      - "Security hardening: NGINX security headers (X-Frame-Options, X-Content-Type-Options, X-XSS-Protection, server_tokens off)"
+      - "Security hardening: Non-root container user in all Dockerfiles"
+      - "Added 18-security.md with input validation and SQL injection prevention"
+      - "Added 17-user-identity.md for OIDC user identity extraction"
+      - "Added 16-ai-file-input.md for giving files to AI assistant"
+      - "Added context/ folder for AI file analysis (gitignored)"
+      - "Added security snippets: input-validation.js, parameterized-queries.js"
+      - "Added auth snippets: user-identity.js, user-identity.py"
+      - "Updated .github/copilot-instructions.md with security rules"
+      - "Updated pre-deployment checklist with security requirements"
+      
+  "1.0.0":
+    date: "2026-01-19"
+    changes:
+      - "Initial versioned template"
+      - "Added automatic update checking"
+      - "Simplified project setup flow"
+      - "Fixed nginx.conf path in Dockerfiles"
+      - "Removed demo.config.yml requirement"
+      - "Project name derived from repo name"
+      - "Added MIGRATION.md guide"
