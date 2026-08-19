@@ -1,0 +1,159 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --background: 240 8% 96%;
+  --foreground: 240 8% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 8% 8%;
+  --muted: 240 6% 93%;
+  --muted-foreground: 240 4% 42%;
+  --border: 240 8% 90%;
+  --primary: 211 100% 45%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 211 100% 96%;
+  --accent-foreground: 211 100% 32%;
+  --glass: 0 0% 100% / 0.72;
+  --ring: 211 100% 45%;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: 240 6% 4%;
+  --foreground: 240 8% 96%;
+  --card: 240 5% 9%;
+  --card-foreground: 240 8% 96%;
+  --muted: 240 5% 14%;
+  --muted-foreground: 240 6% 68%;
+  --border: 240 5% 16%;
+  --primary: 211 100% 58%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 211 40% 16%;
+  --accent-foreground: 211 100% 82%;
+  --glass: 240 6% 8% / 0.62;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.18);
+}
+
+*:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 3px;
+}
+
+.gradient-text {
+  background-image: linear-gradient(120deg, #0071e3 0%, #5856d6 42%, #af52de 78%, #0071e3 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 8s linear infinite;
+}
+
+.glass {
+  background: hsl(var(--glass));
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+
+.hairline {
+  box-shadow: 0 1px 0 hsl(var(--border));
+}
+
+.aurora-wrap {
+  pointer-events: none;
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 520px;
+  overflow: hidden;
+}
+
+.aurora-blob {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(64px);
+  opacity: 0.55;
+}
+
+.aurora-a {
+  width: 42%;
+  height: 70%;
+  left: 8%;
+  top: 0;
+  background: radial-gradient(circle, rgba(0, 113, 227, 0.42), transparent 70%);
+  animation: aurora 18s ease-in-out infinite;
+}
+
+.aurora-b {
+  width: 38%;
+  height: 64%;
+  right: 6%;
+  top: 8%;
+  background: radial-gradient(circle, rgba(175, 82, 222, 0.28), transparent 70%);
+  animation: aurora-alt 22s ease-in-out infinite;
+}
+
+.aurora-c {
+  width: 30%;
+  height: 50%;
+  left: 38%;
+  top: 18%;
+  background: radial-gradient(circle, rgba(88, 86, 214, 0.22), transparent 70%);
+  animation: aurora 26s ease-in-out infinite reverse;
+}
+
+.dark .aurora-a { opacity: 0.7; }
+.dark .aurora-b { opacity: 0.55; }
+
+.spotlight {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 0%),
+    hsl(var(--primary) / 0.14),
+    transparent 42%
+  );
+  opacity: var(--spot-o, 0);
+  transition: opacity 200ms ease;
+  z-index: 0;
+}
+
+.spotlight > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob,
+  .gradient-text {
+    animation: none !important;
+  }
+}
