@@ -2,7 +2,12 @@ export async function apiFetch(url: string, options: RequestInit = {}): Promise<
   const doFetch = globalThis['fetch'].bind(globalThis);
   const response = await doFetch(url, {
     ...options,
+    cache: 'no-store',
     redirect: 'manual',
+    headers: {
+      'Cache-Control': 'no-cache',
+      ...(options.headers || {}),
+    },
   });
 
   if (

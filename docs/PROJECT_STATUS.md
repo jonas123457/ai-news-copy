@@ -9,7 +9,7 @@
 | **Project Idea** | AI News Hub + Friday Tech Talk Generator — ranked AI developments, weekly summaries, and auto-generated 5-minute PowerPoint briefings |
 | **User Level** | developer |
 | **Created** | 2026-02-07 |
-| **Last Updated** | 2026-08-19 11:20 |
+| **Last Updated** | 2026-08-21 13:20 |
 
 ## 🏗️ Current Stack
 
@@ -37,6 +37,7 @@
 - [x] Friday Tech Talk PowerPoint generator (5 slides) saved under /data/briefings (2026-08-17)
 - [x] Landing page: This Week, Top Stories, feed filters, briefing, archive (2026-08-17)
 - [x] Visual refresh: Apple-inspired type/layout + React Bits-style aurora, spotlight, blur-fade (2026-08-19)
+- [x] Local Docker Compose smoke test: frontend, backend, and PostgreSQL healthy (2026-08-21)
 
 ## 🔄 Currently In Progress
 
@@ -53,7 +54,7 @@ _Nothing in progress._
 - Next.js / Prisma / Server Actions were requested but are not allowed on this platform. Implemented as React+Vite, `pg`, and Express routes.
 - RSS feeds that 404 are skipped; seed stories keep the hub usable on first boot.
 - LLM enrichment degrades to heuristic summaries when `SECRET_1` + `API_KEY` are unset.
-- Local smoke test pending: Docker Desktop was not running on this machine.
+- nginx logs a harmless warning that the `user` directive is ignored for the non-root master process.
 
 ---
 
@@ -61,11 +62,40 @@ _Nothing in progress._
 
 ### Latest Session
 
-**Date**: 2026-08-17 18:40
+**Date**: 2026-08-21 13:20
 
-**Summary**: Built the complete AI News Hub MVP (hub UI, news pipeline, scoring, Friday briefing PPTX).
+**Summary**: Started the local Docker Compose stack and completed the smoke test. Frontend, backend, and PostgreSQL are healthy.
 
-**Next Steps**: Local `docker compose up --build`, then add myGenAssist keys and `git push` to deploy.
+**Next Steps**: Review the running app at the Codespaces URL, then add myGenAssist keys and `git push` to deploy.
+
+### Session - 2026-08-21 13:20
+
+**What was done**:
+- Built and started the frontend, backend, and PostgreSQL containers with Docker Compose
+- Verified frontend HTTP 200 and backend `/health` response `{"status":"ok"}`
+- Opened the running app at the Codespaces URL
+
+**Issues encountered**:
+- None
+
+**Next steps discussed**:
+- Review the running app
+- Add MGA secrets for richer summaries
+- Deploy with `git push`
+
+### Session - 2026-08-19 15:30
+
+**What was done**:
+- Built and started the frontend, backend, and PostgreSQL containers with Docker Compose
+- Verified frontend HTTP 200 and backend `/health` response `{"status":"ok"}`
+
+**Issues encountered**:
+- nginx reports a harmless non-root `user` directive warning
+
+**Next steps discussed**:
+- Review the running app at the local Codespaces URL
+- Add MGA secrets for richer summaries
+- Deploy with `git push`
 
 ### Session - 2026-08-17 18:40
 

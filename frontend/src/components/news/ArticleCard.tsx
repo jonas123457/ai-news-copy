@@ -19,6 +19,10 @@ export function ArticleCard({
       <div className={cn('flex h-full flex-col', featured ? 'p-7 sm:p-8' : 'p-6')}>
         <div className="flex flex-wrap items-center gap-2">
           <Badge>{article.category}</Badge>
+          {article.recommendedAction === 'Strategic Priority' ? <Badge className="bg-primary text-primary-foreground">Strategic Priority</Badge> : null}
+          {article.recommendedAction === 'Pilot' ? <Badge className="bg-emerald-600 text-white">Pilot Candidate</Badge> : null}
+          {article.governanceImpactScore >= 70 ? <Badge className="bg-amber-500 text-black">Governance Alert</Badge> : null}
+
           {article.isInternal ? (
             <Badge className="bg-foreground text-background">Internal</Badge>
           ) : null}
@@ -49,7 +53,7 @@ export function ArticleCard({
           <div className="mt-auto" />
         )}
         <div className="mt-5 flex items-center justify-between text-[13px] text-muted-foreground">
-          <span className="tabular-nums">Rank {scoreLabel(article.finalScore)}</span>
+          <span className="tabular-nums">Digital Disruption {scoreLabel(article.digitalDisruptionScore)}</span>
           <a
             href={article.url}
             target="_blank"

@@ -52,6 +52,7 @@ export function AppShell({
           <nav className="flex items-center gap-1">
             <NavLink to="/" end className={navClass}>Home</NavLink>
             <NavLink to="/briefings" className={navClass}>Archive</NavLink>
+            <NavLink to="/profile" className={navClass}>Profile</NavLink>
             {userName ? (
               <span className="ml-2 hidden text-[13px] text-muted-foreground md:inline">{userName}</span>
             ) : null}

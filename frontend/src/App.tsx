@@ -6,6 +6,7 @@ import { UserProfile } from '@/lib/types';
 import { ArticlePage } from '@/pages/ArticlePage';
 import { BriefingListPage, BriefingPage } from '@/pages/BriefingPage';
 import { HomePage } from '@/pages/HomePage';
+import { ProfilePage } from '@/pages/ProfilePage';
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/articles/:id" element={<ArticlePage />} />
         <Route path="/briefings" element={<BriefingListPage />} />
         <Route path="/briefings/:id" element={<BriefingPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

@@ -10,7 +10,7 @@ async function pickStories(pool) {
   const { rows } = await pool.query(
     `SELECT * FROM articles
      WHERE published_at >= NOW() - INTERVAL '7 days'
-     ORDER BY final_score DESC, published_at DESC
+    ORDER BY COALESCE(digital_disruption_score, final_score * 10) DESC, published_at DESC
      LIMIT $1`,
     [SELECT_COUNT]
   );
@@ -19,7 +19,7 @@ async function pickStories(pool) {
   const fallback = await pool.query(
     `SELECT * FROM articles
      WHERE published_at >= NOW() - INTERVAL '14 days'
-     ORDER BY final_score DESC, published_at DESC
+    ORDER BY COALESCE(digital_disruption_score, final_score * 10) DESC, published_at DESC
      LIMIT $1`,
     [SELECT_COUNT]
   );

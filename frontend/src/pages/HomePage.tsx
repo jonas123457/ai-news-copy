@@ -61,7 +61,7 @@ export function HomePage() {
       <section aria-labelledby="week-heading">
         <FadeIn>
           <p className="text-[13px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            <GradientText>This week in AI</GradientText>
+            <GradientText>Strategic intelligence · This week</GradientText>
           </p>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
             <h1 id="week-heading" className="max-w-xl text-[52px] font-semibold leading-[1.02] tracking-tight sm:text-[72px]">
@@ -74,7 +74,7 @@ export function HomePage() {
               </Button>
             </div>
           </div>
-          <p className="mt-6 max-w-3xl text-[19px] leading-relaxed text-muted-foreground sm:text-[21px]">
+            <p className="mt-6 max-w-3xl text-[19px] leading-relaxed text-muted-foreground sm:text-[21px]">
             {data.weeklySummary || 'Ranked developments from labs, research, engineering, enterprise, regulation, and healthcare AI.'}
           </p>
         </FadeIn>

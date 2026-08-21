@@ -8,6 +8,7 @@ const { isoWeekId } = require('../services/text');
 
 const SORT_SQL = {
   score: 'final_score DESC, published_at DESC',
+  strategic: 'digital_disruption_score DESC NULLS LAST, published_at DESC',
   recent: 'published_at DESC',
   discussion: 'discussion_score DESC, published_at DESC'
 };
@@ -24,6 +25,8 @@ function createArticleRouter(pool) {
       const page = req.query.page || 1;
       const pageSize = req.query.pageSize || 20;
       const windowDays = req.query.windowDays;
+      const action = req.query.action;
+      const minScore = req.query.minScore;
       const offset = (page - 1) * pageSize;
 
       const conditions = [];
@@ -48,6 +51,16 @@ function createArticleRouter(pool) {
       if (windowDays) {
         conditions.push(`published_at >= NOW() - ($${i}::text || ' days')::interval`);
         params.push(String(windowDays));
+        i += 1;
+      }
+      if (action) {
+        conditions.push(`recommended_action = $${i}`);
+        params.push(action);
+        i += 1;
+      }
+      if (minScore !== undefined) {
+        conditions.push(`COALESCE(digital_disruption_score, final_score * 10) >= $${i}`);
+        params.push(minScore);
         i += 1;
       }
 
@@ -141,13 +154,13 @@ function createLandingRouter(pool) {
         pool.query(
           `SELECT * FROM articles
            WHERE published_at >= NOW() - INTERVAL '7 days'
-           ORDER BY final_score DESC, published_at DESC
+           ORDER BY COALESCE(digital_disruption_score, final_score * 10) DESC, published_at DESC
            LIMIT 3`
         ),
         pool.query(
           `SELECT * FROM articles
            WHERE published_at >= NOW() - INTERVAL '14 days'
-           ORDER BY final_score DESC, published_at DESC
+           ORDER BY COALESCE(digital_disruption_score, final_score * 10) DESC, published_at DESC
            LIMIT 6`
         ),
         pool.query(

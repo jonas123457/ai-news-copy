@@ -1,11 +1,12 @@
 const Parser = require('rss-parser');
 const { fetchableSources, listSources } = require('./sources');
-const { heuristicScores, mergeLlmScores, sourceCredibility, finalScore } = require('./scoring');
+const { heuristicScores, sourceCredibility, finalScore, strategicScores } = require('./scoring');
 const { callLLM, isConfigured, parseJsonFromLlm } = require('./llm');
 const { CATEGORIES } = require('./taxonomy');
 const { excerpt, normalizeUrl, stripTags, titleKey, isoWeekId } = require('./text');
 const { SEED_ARTICLES } = require('./seed');
 const { mapArticle } = require('../db');
+const { getTeamProfile } = require('./profile');
 
 const parser = new Parser({
   timeout: 8000,
@@ -67,60 +68,89 @@ async function fetchFeed(source) {
   }
 }
 
-async function enrichWithLlm(item, base) {
+async function enrichWithLlm(item, base, profile) {
+  const strategic = strategicScores({ title: item.title, content: item.content, source: item.source, profile });
   if (!isConfigured()) {
-    return {
-      summary: excerpt(item.content || item.title, 420),
-      whyItMatters: `This ${item.source.defaultCategory.toLowerCase()} update from ${item.source.name} is worth a closer look for teams deciding what to adopt, govern, or watch this week.`,
-      category: item.source.defaultCategory,
-      scores: base
-    };
+    return fallbackStrategicAnalysis(item, { ...strategic, ...base });
   }
 
   const prompt = [
     `Title: ${item.title}`,
     `Source: ${item.source.name} (${item.source.sourceType})`,
     `Content: ${excerpt(item.content, 1200)}`,
+    `Team strategic topics: ${profile.strategicTopics.join(', ')}`,
+    `Business context: ${profile.businessContext.join(', ')}`,
+    `Exclusions: ${profile.exclusions.join(', ')}`,
     '',
     'Return JSON only with keys:',
-    'summary (2 sentences, factual),',
-    'whyItMatters (1-2 sentences, why an enterprise AI team should care),',
-    `category (one of: ${CATEGORIES.join(', ')}),`,
-    'impact (0-10), relevance (0-10), discussion (0-10).'
+    'executiveSummary (3-5 concise factual sentences),',
+    'whyDoesThisMatterForOurTeam (specific implications for Digital Disruption, Enterprise AI, governance, and innovation),',
+    `category (one of: ${CATEGORIES.join(', ')}), categoryTags (array),`,
+    'strategicRelevance (0-100), innovation (0-100), businessImpact (0-100), enterpriseApplicability (0-100), governanceImpact (0-100), confidence (0-100),',
+    'recommendedAction (Ignore, Monitor, Discuss, Investigate, Pilot, Strategic Priority), businessOpportunity, executiveTakeaway.'
   ].join('\n');
 
   try {
     const raw = await callLLM(prompt, {
-      systemPrompt: 'You curate an internal AI news brief. Be precise, non-hype, and JSON-only.',
-      maxTokens: 500,
+      systemPrompt: 'You are an AI strategic intelligence analyst. Evaluate news specifically for the team profile. Be precise, actionable, non-hype, and JSON-only.',
+      maxTokens: 900,
       temperature: 0.2
     });
     const parsed = parseJsonFromLlm(raw);
     if (!parsed) {
-      return {
-        summary: excerpt(item.content || item.title, 420),
-        whyItMatters: `This ${item.source.defaultCategory.toLowerCase()} update from ${item.source.name} may change how teams evaluate or govern AI.`,
-        category: item.source.defaultCategory,
-        scores: base
-      };
+      return fallbackStrategicAnalysis(item, { ...strategic, ...base });
     }
     const category = CATEGORIES.includes(parsed.category)
       ? parsed.category
       : item.source.defaultCategory;
+    const scores = {
+      ...base,
+      ...strategic,
+      strategicRelevanceScore: Number(parsed.strategicRelevance ?? strategic.strategicRelevanceScore),
+      innovationScore: Number(parsed.innovation ?? strategic.innovationScore),
+      businessImpactScore: Number(parsed.businessImpact ?? strategic.businessImpactScore),
+      enterpriseApplicabilityScore: Number(parsed.enterpriseApplicability ?? strategic.enterpriseApplicabilityScore),
+      governanceImpactScore: Number(parsed.governanceImpact ?? strategic.governanceImpactScore),
+      confidenceScore: Number(parsed.confidence ?? strategic.confidenceScore),
+      recommendedAction: parsed.recommendedAction || strategic.recommendedAction
+    };
+    scores.digitalDisruptionScore = Math.round(
+      (scores.enterpriseApplicabilityScore * profile.weightings.enterpriseApplicability
+        + scores.businessImpactScore * profile.weightings.businessImpact
+        + scores.strategicRelevanceScore * profile.weightings.strategicRelevance
+        + scores.governanceImpactScore * profile.weightings.governanceImpact
+        + scores.innovationScore * profile.weightings.innovation) / 100
+    );
     return {
-      summary: excerpt(parsed.summary || item.content || item.title, 600),
-      whyItMatters: excerpt(parsed.whyItMatters || parsed.why_it_matters || '', 500),
+      executiveSummary: excerpt(parsed.executiveSummary || parsed.summary || item.content || item.title, 1000),
+      summary: excerpt(parsed.executiveSummary || parsed.summary || item.content || item.title, 600),
+      whyItMatters: excerpt(parsed.whyDoesThisMatterForOurTeam || parsed.whyItMatters || '', 900),
       category,
-      scores: mergeLlmScores(base, parsed)
+      businessOpportunity: excerpt(parsed.businessOpportunity || '', 900),
+      baybuddyImpact: excerpt(parsed.baybuddyImpact || '', 700),
+      executiveTakeaway: excerpt(parsed.executiveTakeaway || item.title, 300),
+      categoryTags: Array.isArray(parsed.categoryTags) ? parsed.categoryTags.slice(0, 8) : [category],
+      scores
     };
   } catch {
-    return {
-      summary: excerpt(item.content || item.title, 420),
-      whyItMatters: `This ${item.source.defaultCategory.toLowerCase()} update from ${item.source.name} may change how teams evaluate or govern AI.`,
-      category: item.source.defaultCategory,
-      scores: base
-    };
+    return fallbackStrategicAnalysis(item, { ...strategic, ...base });
   }
+}
+
+function fallbackStrategicAnalysis(item, scores) {
+  const teamReason = scores.digitalDisruptionScore >= 70
+    ? `This could materially influence enterprise AI adoption, digital transformation, or the operating model around AI-enabled systems.`
+    : `This is worth monitoring for signals that may affect enterprise AI adoption, governance, or innovation planning.`;
+  return {
+    category: item.source.defaultCategory,
+    summary: excerpt(item.content || item.title, 600),
+    executiveSummary: excerpt(item.content || item.title, 700),
+    whyItMatters: teamReason,
+    businessOpportunity: `Potential use cases include evaluating the approach for knowledge management, workflow automation, or AI-enabled productivity. Required capabilities include responsible experimentation, process ownership, and measurable business outcomes.`,
+    executiveTakeaway: `${item.title} is strategically relevant because it may change how enterprise teams adopt, govern, or operationalize AI.`,
+    categoryTags: [item.source.defaultCategory, scores.digitalDisruptionScore >= 70 ? 'Enterprise AI' : 'Watchlist'],
+    scores
+  };
 }
 
 async function insertArticle(pool, article) {
@@ -128,11 +158,23 @@ async function insertArticle(pool, article) {
     `INSERT INTO articles (
         title, source, source_type, source_tier, url, image_url, published_at,
         summary, why_it_matters, category, credibility_score, relevance_score,
-        discussion_score, impact_score, final_score, is_internal, is_seed
+        discussion_score, impact_score, final_score, is_internal, is_seed,
+        executive_summary, strategic_relevance_score, innovation_score, business_impact_score,
+        enterprise_applicability_score, governance_impact_score, confidence_score,
+        digital_disruption_score, category_tags, recommended_action, business_opportunity,
+        baybuddy_impact, executive_takeaway
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30
       )
-      ON CONFLICT (url) DO NOTHING
+      ON CONFLICT (url) DO UPDATE SET
+        summary = EXCLUDED.summary, why_it_matters = EXCLUDED.why_it_matters,
+        executive_summary = EXCLUDED.executive_summary, strategic_relevance_score = EXCLUDED.strategic_relevance_score,
+        innovation_score = EXCLUDED.innovation_score, business_impact_score = EXCLUDED.business_impact_score,
+        enterprise_applicability_score = EXCLUDED.enterprise_applicability_score,
+        governance_impact_score = EXCLUDED.governance_impact_score, confidence_score = EXCLUDED.confidence_score,
+        digital_disruption_score = EXCLUDED.digital_disruption_score, category_tags = EXCLUDED.category_tags,
+        recommended_action = EXCLUDED.recommended_action, business_opportunity = EXCLUDED.business_opportunity,
+        baybuddy_impact = EXCLUDED.baybuddy_impact, executive_takeaway = EXCLUDED.executive_takeaway
       RETURNING *`,
     [
       article.title,
@@ -151,10 +193,28 @@ async function insertArticle(pool, article) {
       article.impactScore,
       article.finalScore,
       article.isInternal,
-      article.isSeed || false
+      article.isSeed || false,
+      article.executiveSummary || article.summary,
+      article.strategicRelevanceScore,
+      article.innovationScore,
+      article.businessImpactScore,
+      article.enterpriseApplicabilityScore,
+      article.governanceImpactScore,
+      article.confidenceScore,
+      article.digitalDisruptionScore,
+      article.categoryTags || [],
+      article.recommendedAction,
+      article.businessOpportunity,
+      article.baybuddyImpact,
+      article.executiveTakeaway
     ]
   );
   return result.rows[0] ? mapArticle(result.rows[0]) : null;
+}
+
+async function removeSeedArticles(pool) {
+  const result = await pool.query('DELETE FROM articles WHERE is_seed = TRUE');
+  return result.rowCount;
 }
 
 async function seedIfEmpty(pool) {
@@ -247,6 +307,7 @@ async function runPipeline(pool) {
   let stored = 0;
 
   try {
+    const profile = await getTeamProfile(pool);
     const seeded = await seedIfEmpty(pool);
     stored += seeded;
 
@@ -254,6 +315,13 @@ async function runPipeline(pool) {
     const feedResults = await mapLimit(sources, 6, fetchFeed);
     const collected = feedResults.flat();
     fetched += collected.length;
+
+    if (collected.length > 0) {
+      const removedSeeds = await removeSeedArticles(pool);
+      if (removedSeeds > 0) {
+        console.log(`[pipeline] Removed ${removedSeeds} sample articles`);
+      }
+    }
 
     const seenTitles = new Set();
     const unique = [];
@@ -276,7 +344,7 @@ async function runPipeline(pool) {
         sourceType: item.source.sourceType,
         publishedAt: item.publishedAt
       });
-      const enriched = await enrichWithLlm(item, base);
+      const enriched = await enrichWithLlm(item, base, profile);
       const created = await insertArticle(pool, {
         title: item.title,
         source: item.source.name,
@@ -287,6 +355,11 @@ async function runPipeline(pool) {
         publishedAt: item.publishedAt,
         summary: enriched.summary,
         whyItMatters: enriched.whyItMatters,
+        executiveSummary: enriched.executiveSummary,
+        categoryTags: enriched.categoryTags,
+        businessOpportunity: enriched.businessOpportunity,
+        baybuddyImpact: enriched.baybuddyImpact,
+        executiveTakeaway: enriched.executiveTakeaway,
         category: enriched.category,
         ...enriched.scores,
         isInternal: item.source.isInternal,

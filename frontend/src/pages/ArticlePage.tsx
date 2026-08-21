@@ -35,24 +35,24 @@ export function ArticlePage() {
         <div className="mt-8 flex flex-wrap items-center gap-2">
           <Badge>{article.category}</Badge>
           {article.isInternal ? <Badge className="bg-foreground text-background">Internal</Badge> : null}
+          <Badge className={article.digitalDisruptionScore >= 70 ? 'bg-primary text-primary-foreground' : ''}>{article.recommendedAction}</Badge>
+          {article.categoryTags.slice(0, 3).map((tag) => <Badge key={tag}>{tag}</Badge>)}
           <span className="text-[15px] text-muted-foreground">{article.source} · {formatDate(article.publishedAt)}</span>
         </div>
         <h1 className="mt-5 text-[40px] font-semibold leading-[1.12] tracking-tight sm:text-[48px]">{article.title}</h1>
-        <p className="mt-6 text-[21px] leading-relaxed text-muted-foreground">{article.summary}</p>
+        <p className="mt-6 text-[21px] leading-relaxed text-muted-foreground">{article.executiveSummary || article.summary}</p>
         {article.whyItMatters ? (
           <SpotlightCard className="mt-10">
             <div className="p-7">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Why it matters</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Why does this matter for our team?</p>
               <p className="mt-3 text-[19px] leading-relaxed">{article.whyItMatters}</p>
             </div>
           </SpotlightCard>
         ) : null}
-        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="mt-8 grid grid-cols-2 gap-3">
           {[
-            ['Rank', article.finalScore],
-            ['Impact', article.impactScore],
-            ['Source trust', article.credibilityScore],
-            ['Discussion', article.discussionScore],
+            ['Digital disruption', article.digitalDisruptionScore],
+            ['Confidence', article.confidenceScore],
           ].map(([label, value]) => (
             <SpotlightCard key={String(label)}>
               <div className="p-4">
@@ -62,6 +62,8 @@ export function ArticlePage() {
             </SpotlightCard>
           ))}
         </dl>
+        {article.businessOpportunity ? <SpotlightCard className="mt-8"><div className="p-7"><p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Business opportunity</p><p className="mt-3 leading-relaxed">{article.businessOpportunity}</p></div></SpotlightCard> : null}
+        {article.executiveTakeaway ? <p className="mt-8 border-l-2 border-primary pl-4 text-[18px] font-medium leading-relaxed">{article.executiveTakeaway}</p> : null}
         <a
           href={article.url}
           target="_blank"

@@ -27,7 +27,9 @@ export function NewsFeed({ initialItems }: { initialItems: Article[] }) {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const [source, setSource] = useState('');
-  const [sortBy, setSortBy] = useState('recent');
+  const [sortBy, setSortBy] = useState('strategic');
+  const [action, setAction] = useState('');
+  const [minScore, setMinScore] = useState('');
   const [loading, setLoading] = useState(false);
   const [sources, setSources] = useState<string[]>([]);
 
@@ -43,9 +45,11 @@ export function NewsFeed({ initialItems }: { initialItems: Article[] }) {
     if (category) params.set('category', category);
     if (source) params.set('source', source);
     params.set('sortBy', sortBy);
+    if (action) params.set('action', action);
+    if (minScore) params.set('minScore', minScore);
     params.set('pageSize', '20');
     return params.toString();
-  }, [q, category, source, sortBy]);
+  }, [q, category, source, sortBy, action, minScore]);
 
   async function applyFilters(event?: FormEvent) {
     event?.preventDefault();
@@ -65,9 +69,9 @@ export function NewsFeed({ initialItems }: { initialItems: Article[] }) {
     <section aria-labelledby="latest-heading">
       <SectionHeader
         id="latest-heading"
-        eyebrow="Feed"
-        title="Latest news"
-        description="Search, filter, and sort the ranked stream."
+        eyebrow="Strategic intelligence"
+        title="What matters for the team"
+        description="Ranked by enterprise applicability, business impact, strategic relevance, governance, and innovation."
       />
       <form onSubmit={applyFilters} className="mb-8 grid gap-3 md:grid-cols-12">
         <div className="md:col-span-4">
@@ -92,10 +96,20 @@ export function NewsFeed({ initialItems }: { initialItems: Article[] }) {
           ))}
         </Select>
         <Select className="md:col-span-2" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort">
+          <option value="strategic">Strategic relevance</option>
           <option value="recent">Newest</option>
           <option value="score">Highest ranked</option>
           <option value="discussion">Discussion value</option>
         </Select>
+        <Select className="md:col-span-2" value={action} onChange={(e) => setAction(e.target.value)} aria-label="Recommended action">
+          <option value="">Any action</option>
+          <option value="Strategic Priority">Strategic Priority</option>
+          <option value="Pilot">Pilot</option>
+          <option value="Investigate">Investigate</option>
+          <option value="Discuss">Discuss</option>
+          <option value="Monitor">Monitor</option>
+        </Select>
+        <Input className="md:col-span-2" type="number" min="0" max="100" placeholder="Min score" value={minScore} onChange={(e) => setMinScore(e.target.value)} aria-label="Minimum strategic score" />
         <Button type="submit" disabled={loading} className="md:col-span-2">
           {loading ? 'Filtering…' : 'Apply'}
         </Button>

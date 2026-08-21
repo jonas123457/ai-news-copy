@@ -1,7 +1,7 @@
 const { query, param, validationResult } = require('express-validator');
 const { CATEGORIES } = require('../services/taxonomy');
 
-const SORT_VALUES = ['score', 'recent', 'discussion'];
+const SORT_VALUES = ['score', 'recent', 'discussion', 'strategic'];
 
 const handleValidationErrors = (req, res, next) => {
   const errors = validationResult(req);
@@ -33,7 +33,14 @@ const validateArticleList = [
     .isLength({ min: 1, max: 200 }).withMessage('Source must be 1-200 characters'),
   query('sortBy')
     .optional()
-    .isIn(SORT_VALUES).withMessage('sortBy must be score, recent, or discussion'),
+    .isIn(SORT_VALUES).withMessage('sortBy must be score, recent, discussion, or strategic'),
+  query('action')
+    .optional()
+    .isIn(['Ignore', 'Monitor', 'Discuss', 'Investigate', 'Pilot', 'Strategic Priority']).withMessage('Unknown recommended action'),
+  query('minScore')
+    .optional()
+    .isInt({ min: 0, max: 100 }).withMessage('minScore must be 0-100')
+    .toInt(),
   query('page')
     .optional()
     .isInt({ min: 1 }).withMessage('page must be a positive integer')

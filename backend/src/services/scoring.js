@@ -68,6 +68,48 @@ function finalScore({ impactScore, credibilityScore, relevanceScore, discussionS
   );
 }
 
+function profileScore(text, terms) {
+  const hay = (text || '').toLowerCase();
+  return Math.min(100, terms.reduce((score, term) => (
+    hay.includes(term.toLowerCase()) ? score + 18 : score
+  ), 0));
+}
+
+function strategicScores({ title, content, source, profile }) {
+  const text = `${title} ${content}`;
+  const exclusionHits = profile.exclusions.filter((term) => text.toLowerCase().includes(term.toLowerCase())).length;
+  const sourceBoost = profile.preferredSources.some((name) => source.name.toLowerCase().includes(name.toLowerCase())) ? 12 : 0;
+  const strategicRelevance = Math.min(100, 25 + profileScore(text, profile.strategicTopics) + sourceBoost);
+  const businessImpact = Math.min(100, 22 + profileScore(text, profile.businessContext) + (source.tier <= 4 ? 10 : 0));
+  const enterpriseApplicability = Math.min(100, 24 + profileScore(text, ['enterprise', 'workflow', 'productivity', 'assistant', 'agent', 'automation', 'business']) + sourceBoost);
+  const governanceImpact = Math.min(100, 20 + profileScore(text, ['governance', 'responsible', 'safety', 'compliance', 'risk', 'regulation', 'privacy', 'security']));
+  const innovation = Math.min(100, 28 + profileScore(text, ['innovation', 'breakthrough', 'launch', 'research', 'prototype', 'open source', 'model']));
+  const confidence = Math.max(35, Math.min(100, 58 + (source.tier <= 5 ? 20 : 8) - exclusionHits * 18));
+  const weights = profile.weightings;
+  const digitalDisruptionScore = Math.round(
+    (enterpriseApplicability * weights.enterpriseApplicability
+      + businessImpact * weights.businessImpact
+      + strategicRelevance * weights.strategicRelevance
+      + governanceImpact * weights.governanceImpact
+      + innovation * weights.innovation) / 100
+  );
+  const recommendedAction = digitalDisruptionScore >= 82 ? 'Strategic Priority'
+    : digitalDisruptionScore >= 70 ? 'Pilot'
+      : digitalDisruptionScore >= 58 ? 'Investigate'
+        : digitalDisruptionScore >= 45 ? 'Discuss' : 'Monitor';
+
+  return {
+    strategicRelevanceScore: strategicRelevance,
+    innovationScore: innovation,
+    businessImpactScore: businessImpact,
+    enterpriseApplicabilityScore: enterpriseApplicability,
+    governanceImpactScore: governanceImpact,
+    confidenceScore: confidence,
+    digitalDisruptionScore,
+    recommendedAction
+  };
+}
+
 function mergeLlmScores(base, llm) {
   const merged = {
     ...base,
@@ -84,5 +126,6 @@ module.exports = {
   sourceCredibility,
   heuristicScores,
   finalScore,
-  mergeLlmScores
+  mergeLlmScores,
+  strategicScores
 };

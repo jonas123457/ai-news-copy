@@ -8,6 +8,7 @@ const { runMigrations } = require('./migrations');
 const { createArticleRouter, createLandingRouter } = require('./routes/articles');
 const { createBriefingRouter } = require('./routes/briefings');
 const { createPipelineRouter, startScheduler } = require('./routes/pipeline');
+const { createProfileRouter } = require('./routes/profile');
 const { runPipeline, seedIfEmpty } = require('./services/pipeline');
 
 const PORT = process.env.PORT || 3000;
@@ -39,6 +40,7 @@ async function main() {
   app.use('/', createLandingRouter(pool));
   app.use('/briefings', createBriefingRouter(pool));
   app.use('/pipeline', createPipelineRouter(pool));
+  app.use('/team-profile', createProfileRouter(pool));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
